@@ -729,6 +729,11 @@ phoenix-settings-themes = Themes
 phoenix-settings-themes-none = No themes found. Put .toml themes in the themes folder of PhoeCord.
 phoenix-settings-themes-restart = The first theme you pick applies after Discord restarts; after that a pick applies at once.
 phoenix-settings-theme-failed = The theme was not applied
+phoenix-settings-theme-import = Import a Vencord theme…
+phoenix-settings-theme-import-pick = Pick a Vencord theme: a .css file
+phoenix-settings-theme-import-done = The theme { $name } is imported. Pick it in the list to use it.
+phoenix-settings-theme-import-skipped = { $count } settings of the file did not carry over.
+phoenix-settings-theme-import-failed = The theme was not imported
 
 # Phoenix: what plugins add to a profile (task 2.3.14)
 phoenix-profile-connections = Connections

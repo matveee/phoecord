@@ -734,6 +734,11 @@ phoenix-settings-themes = Темы
 phoenix-settings-themes-none = Тем нет. Положите темы .toml в папку themes у PhoeCord.
 phoenix-settings-themes-restart = Первая выбранная тема применится после перезапуска Discord, дальше выбор применяется сразу.
 phoenix-settings-theme-failed = Тема не применена
+phoenix-settings-theme-import = Импортировать тему Vencord…
+phoenix-settings-theme-import-pick = Выберите тему Vencord: файл .css
+phoenix-settings-theme-import-done = Тема { $name } импортирована. Выберите её в списке, чтобы включить.
+phoenix-settings-theme-import-skipped = Не перенесено настроек из файла: { $count }.
+phoenix-settings-theme-import-failed = Тема не импортирована
 
 # Phoenix: что плагины добавляют в профиль (задача 2.3.14)
 phoenix-profile-connections = Интеграции

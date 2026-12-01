@@ -6,6 +6,8 @@
 //! * **Proxy transport:** the plugins come over the loader IPC (`plugins.get`, asked on a thread
 //!   of its own, never the client's), a click is written to `config.toml` ([`file_commit`]) and an
 //!   install only commits to the store; the proxy picks both up live.
+//! * **Theme import:** the same with a `*.css` filter: the file is saved as a new theme
+//!   ([`themes::import`]), a box tells its name; the theme is not made active.
 //! * **Install:** the page's switch opens the system's file dialog (a `.zip`, or a package
 //!   folder's `plugin.toml`), checks the package ([`packages::stage`]) and asks with everything it
 //!   wants ([`packages::confirm`]) before committing. Both dialogs are Windows' own, on a thread
@@ -61,6 +63,8 @@ pub struct Host {
     cache: Mutex<Cache>,
     actions: Mutex<Actions>,
     installing: AtomicBool,
+    /// A theme import is under way (its file dialog is open).
+    importing: AtomicBool,
     /// Whether the title bar's toolbox is open (2.3.23).
     toolbox: AtomicBool,
 }
@@ -78,6 +82,7 @@ impl Host {
             cache: Mutex::default(),
             actions: Mutex::default(),
             installing: AtomicBool::new(false),
+            importing: AtomicBool::new(false),
             toolbox: AtomicBool::new(false),
         })
     }
@@ -203,6 +208,12 @@ impl Host {
             }
             return;
         }
+        if action == Action::ImportTheme {
+            if on {
+                self.start_import();
+            }
+            return;
+        }
         if let Action::Theme { id } = &action {
             // Turning the active theme off leaves it active: the page is drawn again as it is.
             if on && let Err(e) = themes::select(&self.themes_dir(), id, &self.theme_file()) {
@@ -253,6 +264,56 @@ impl Host {
             host.installing.store(false, Ordering::Release);
             host.forget();
         });
+    }
+
+    fn start_import(self: &Arc<Host>) {
+        if self.importing.swap(true, Ordering::AcqRel) {
+            return;
+        }
+        let host = self.clone();
+        std::thread::spawn(move || {
+            host.import_theme();
+            host.importing.store(false, Ordering::Release);
+            host.forget();
+        });
+    }
+
+    /// The whole import of a Vencord theme, on PhoeCord's own thread. The new theme is saved, not
+    /// made active.
+    fn import_theme(&self) {
+        let tr = self.strings();
+        let ui = packages::localized(&tr);
+        let title = tr.t("phoenix-settings-theme-import");
+        let failed = |why: &str| {
+            (self.log)(&format!("settings page: theme not imported ({why})"));
+            dialogs::tell(&tr.t("phoenix-settings-theme-import-failed"), why);
+        };
+        let Some(path) = dialogs::pick_css(&tr.t("phoenix-settings-theme-import-pick")) else {
+            return;
+        };
+        let css = match std::fs::read(&path) {
+            Ok(bytes) => String::from_utf8_lossy(&bytes).into_owned(),
+            Err(e) => return failed(&e.to_string()),
+        };
+        let name = path
+            .file_stem()
+            .map_or_else(|| "theme".to_string(), |s| s.to_string_lossy().into_owned());
+        match themes::import(&self.themes_dir(), &css, &name) {
+            Ok((id, unsupported, bad)) => {
+                (self.log)(&format!("settings page: theme {id} imported"));
+                let mut body = ui("phoenix-settings-theme-import-done", &[("name", &name)]);
+                let skipped = unsupported.len() + bad.len();
+                if skipped > 0 {
+                    body.push_str("\n\n");
+                    body.push_str(&ui(
+                        "phoenix-settings-theme-import-skipped",
+                        &[("count", &skipped.to_string())],
+                    ));
+                }
+                dialogs::tell(&title, &body);
+            }
+            Err(e) => failed(&e.to_string()),
+        }
     }
 
     /// The whole install, on PhoeCord's own thread.
@@ -378,14 +439,24 @@ mod dialogs {
         message_box(title, body, MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2) == IDYES
     }
 
-    /// The file the user picks, `None` on cancel.
+    /// The package the user picks, `None` on cancel.
     pub fn pick_package(title: &str) -> Option<PathBuf> {
+        pick(title, "PhoeCord package\0*.zip;plugin.toml;plugin.wasm\0")
+    }
+
+    /// The Vencord theme (`*.css`) the user picks, `None` on cancel.
+    pub fn pick_css(title: &str) -> Option<PathBuf> {
+        pick(title, "CSS theme\0*.css\0")
+    }
+
+    /// The open-file dialog with `filter`: pairs of a name and its patterns, each NUL-terminated,
+    /// then one more NUL (the last pair's own plus this one).
+    fn pick(title: &str, filter: &str) -> Option<PathBuf> {
         let address = function("comdlg32.dll", "GetOpenFileNameW\0")?;
         // SAFETY: `GetOpenFileNameW` has this signature.
         let open: OpenFileFn = unsafe { std::mem::transmute(address) };
         let title = wide(title);
-        // Pairs of a name and its patterns, each NUL-terminated, then one more NUL.
-        let filter = wide("PhoeCord package\0*.zip;plugin.toml;plugin.wasm\0");
+        let filter = wide(filter);
         let mut file = vec![0u16; 32 * 1024];
         // SAFETY: this thread is PhoeCord's own; the dialog's shell parts want an apartment. A
         // failure only means one was set already.

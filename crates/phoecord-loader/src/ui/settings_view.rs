@@ -33,6 +33,8 @@ pub enum Action {
     Toolbox,
     /// A theme of the picker (2.3.22): turning it on makes it the active one.
     Theme { id: String },
+    /// "Import a Vencord theme…" (2.3.22): not a setting; it turns itself back off.
+    ImportTheme,
 }
 
 /// One thing on the page, in drawing order.
@@ -47,7 +49,7 @@ pub enum Item {
 }
 
 /// The edit a click on `action` that left the switch at `on` stands for; `None` for
-/// [`Action::Install`] and [`Action::Toolbox`].
+/// [`Action::Install`], [`Action::Toolbox`], [`Action::Theme`] and [`Action::ImportTheme`].
 pub fn edit(action: &Action, on: bool) -> Option<Edit> {
     match action {
         Action::Enable { plugin } => Some(Edit::Enable {
@@ -59,7 +61,7 @@ pub fn edit(action: &Action, on: bool) -> Option<Edit> {
             key: key.clone(),
             value: Val::Bool(on),
         }),
-        Action::Install | Action::Toolbox | Action::Theme { .. } => None,
+        Action::Install | Action::Toolbox | Action::Theme { .. } | Action::ImportTheme => None,
     }
 }
 
@@ -87,6 +89,11 @@ pub fn items(page: &Page, themes: &themes::Page, ui: &dyn Fn(&str) -> String) ->
     } else {
         out.push(Item::Text(ui("phoenix-settings-themes-restart")));
     }
+    out.push(Item::Switch {
+        label: ui("phoenix-settings-theme-import"),
+        on: false,
+        action: Action::ImportTheme,
+    });
     for entry in &themes.entries {
         out.push(Item::Switch {
             label: entry.name.clone(),
@@ -226,6 +233,7 @@ fn element_id(prefix: &str, action: &Action) -> String {
         Action::Install => format!("{prefix}-install"),
         Action::Toolbox => format!("{prefix}-toolbox"),
         Action::Theme { id } => format!("{prefix}-theme-{id}"),
+        Action::ImportTheme => format!("{prefix}-theme-import"),
     }
 }
 
@@ -397,6 +405,7 @@ mod tests {
                 text("ClearURLs: HOSTS: x, y"),
                 text("phoenix-settings-themes"),
                 text("phoenix-settings-themes-restart"),
+                switch("phoenix-settings-theme-import", false, Action::ImportTheme),
                 switch("Light", true, Action::Theme { id: "light".into() }),
                 text("background #ffffff, text #000000"),
                 switch("Bare", false, Action::Theme { id: "bare".into() }),
@@ -432,6 +441,8 @@ mod tests {
         assert_eq!(edit(&Action::Install, true), None);
         // A theme is not a config edit: the host selects the file.
         assert_eq!(edit(&Action::Theme { id: "t".into() }, true), None);
+        // Importing is a file dialog, not a config edit.
+        assert_eq!(edit(&Action::ImportTheme, true), None);
     }
 
     #[test]
@@ -481,6 +492,7 @@ mod tests {
                 "phoecord-install",
                 "phoecord-plugin-clear_urls",
                 "phoecord-flag-clear_urls-all",
+                "phoecord-theme-import",
                 "phoecord-theme-light",
                 "phoecord-theme-bare"
             ]
@@ -514,6 +526,11 @@ mod tests {
                 "phoenix-settings-themes-none",
                 "phoenix-settings-themes-restart",
                 "phoenix-settings-theme-failed",
+                "phoenix-settings-theme-import",
+                "phoenix-settings-theme-import-pick",
+                "phoenix-settings-theme-import-done",
+                "phoenix-settings-theme-import-skipped",
+                "phoenix-settings-theme-import-failed",
             ] {
                 assert!(tr.try_t(key).is_some(), "{lang} lacks {key}");
             }
