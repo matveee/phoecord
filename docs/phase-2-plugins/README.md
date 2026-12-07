@@ -40,7 +40,7 @@ Every task here is independent: no task waits on another task, on another develo
 | **P.8** | AntiRickroll | the warning under the message and the click dialog (the data is done) | message row | meeeooooowwwwwww | v1.0 | PLUGINS.md | ⏳ |
 | **P.9** | ShikiCodeblocks | the colours inside the client's own code block (today a line under the message) | message row | matvee | v1.0 | PLUGINS.md | ⏳ |
 | **P.10** | UserMessagesPronouns | the pronouns in the message header (today a line under the message) | message header | meeeooooowwwwwww | v1.0 | PLUGINS.md | ⏳ |
-| **P.11** | FavoriteEmojiFirst | everything | emoji picker, autocomplete | matvee | v1.0 | PLUGINS.md | ⏳ |
+| **P.11** | FavoriteEmojiFirst | the reorder of the `:` autocomplete on Phoenix (the favourites are read: `favourites.rs`, `favorite_emoji_first.rs`) | autocomplete | matvee | v1.0 | PLUGINS.md | ⏳ |
 | **P.12** | GifProviderSwitcher | the selector in the GIF picker (the provider switch is done) | GIF picker | matvee | v1.0 | PLUGINS.md | ⏳ |
 | **P.13** | AnonymiseFileNames | the per-file toggle button (the cloud uploads part is done) | upload | matvee | v1.0 | PLUGINS.md | ⏳ |
 | **P.14** | VoiceMessages | recording in the client (`/phoecord voicemessage` is done) | chat input | meeeooooowwwwwww | v1.0 | PLUGINS.md | ⏳ |
