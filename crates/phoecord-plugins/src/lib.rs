@@ -35,6 +35,7 @@ pub mod fake_nitro;
 pub mod fake_nitro_view;
 pub mod fake_profile_themes;
 pub mod favorite_anything;
+pub mod favorite_emoji_first;
 pub mod favourites;
 pub mod fix_embeds;
 pub mod fix_images_quality;
@@ -1018,6 +1019,7 @@ pub fn builtin() -> Vec<Box<dyn Plugin>> {
         Box::new(always_expand_roles::AlwaysExpandRoles::new()),
         Box::new(disable_call_idle::DisableCallIdle::new()),
         Box::new(more_quick_reactions::MoreQuickReactions::new()),
+        Box::new(favorite_emoji_first::FavoriteEmojiFirst::new()),
         Box::new(spotify_tweaks::SpotifyTweaks::new()),
         Box::new(quest_master),
         Box::new(voice_messages),

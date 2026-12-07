@@ -209,6 +209,7 @@ plugin-desc-send_and_forget = Остаётесь в текущем канале 
 plugin-desc-always_expand_roles = Показывать все роли во всплывающем профиле, без кнопки «Показать все роли» (Phoenix)
 plugin-desc-disable_call_idle = Не даёт Discord выходить из звонка в личных сообщениях через 3 минуты в одиночестве и перемещать или отключать неактивных участников по тайм-ауту AFK (Phoenix)
 plugin-desc-more_quick_reactions = Больше часто используемых эмодзи на панели при наведении на сообщение (Phoenix)
+plugin-desc-favorite_emoji_first = Ваши избранные эмодзи первыми в подсказках эмодзи (Phoenix)
 plugin-desc-spotify_tweaks = Spotify не встаёт на паузу, пока вы говорите в голосовом канале, и активность не пропадает в режиме «Неактивен» (Phoenix)
 plugin-desc-spotify_controls = Показывает трек Spotify, который вы слушаете, над панелью аккаунта (Phoenix)
 
