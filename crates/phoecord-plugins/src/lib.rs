@@ -35,6 +35,7 @@ pub mod fake_nitro;
 pub mod fake_nitro_view;
 pub mod fake_profile_themes;
 pub mod favorite_anything;
+pub mod favourites;
 pub mod fix_embeds;
 pub mod fix_images_quality;
 pub mod follow_user;

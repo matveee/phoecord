@@ -219,7 +219,7 @@ impl Plugin for VolumeBooster {
 }
 
 /// Standard base64 with padding.
-mod base64 {
+pub(crate) mod base64 {
     const ABC: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
     pub fn encode(data: &[u8]) -> String {
