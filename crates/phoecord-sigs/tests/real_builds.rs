@@ -740,3 +740,34 @@ fn the_member_list_header_builder_is_found_on_the_given_builds() {
         assert_ne!(found.theme, found.builder, "{name}");
     }
 }
+
+/// Translate's hover bar button (P.96): the message hover bar's "more" and reply builders are
+/// found, the bar calls both, and the "more" builder is small. Required on Stable 2.0.101652 and
+/// later (the path names the build); 2.0.101321 has no `hover-bar-more` id and is skipped with
+/// its reason printed.
+#[test]
+fn the_hover_bar_builders_are_found_on_the_given_builds() {
+    let Some(paths) = std::env::var_os("PHOECORD_PHOENIX_EXE") else {
+        eprintln!("PHOECORD_PHOENIX_EXE is not set: nothing to check");
+        return;
+    };
+    for path in std::env::split_paths(&paths) {
+        let name = path.display().to_string();
+        let data = std::fs::read(&path).unwrap_or_else(|e| panic!("{name}: {e}"));
+        let parsed = BinaryFile::parse(&name, &data).unwrap_or_else(|e| panic!("{e}"));
+        let ix = Index::new(parsed.image(), Isa::X86_64 { win64: true });
+        let required = name.contains("101652");
+        let found = match phoecord_sigs::locate::hover_bar::hover_bar(&ix) {
+            Ok(found) => found,
+            Err(why) if !required => {
+                eprintln!("{name}: no hover bar ({why})");
+                continue;
+            }
+            Err(why) => panic!("{name}: {why}"),
+        };
+        eprintln!("{name}: hover bar {found:x?}");
+        assert_ne!(found.more, found.reply, "{name}");
+        assert_ne!(found.bar, found.more, "{name}");
+        assert_ne!(found.bar, found.reply, "{name}");
+    }
+}

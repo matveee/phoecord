@@ -418,6 +418,7 @@ mod tests {
             tray_icon: miss(),
             mention_avatars: miss(),
             member_header: miss(),
+            hover_bar: miss(),
             avatar_viewer: miss(),
             image_into_any: miss(),
             view_renders: Vec::new(),
