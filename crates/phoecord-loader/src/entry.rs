@@ -493,6 +493,7 @@ fn analyze(log: &Logger) -> Option<Report> {
             patched |= install_plain_folder_icon(log);
             patched |= install_mention_avatars(log, sigs, text, &v);
             patched |= install_member_header(log);
+            patched |= install_hover_button(log, sigs, text, &v);
             patched |= install_avatar_viewer(log);
         }
         // The element ID recorder waits for `phoecord theme elements record on`; nothing is hooked
@@ -3043,6 +3044,80 @@ fn install_member_header(log: &Logger) -> bool {
     #[cfg(not(all(windows, target_arch = "x86_64")))]
     {
         let _ = log;
+        false
+    }
+}
+
+/// Translate's button in the message hover bar (P.96), if Translate is on, from the structural
+/// `hover_bar` target. Returns whether it is in place.
+fn install_hover_button(
+    log: &Logger,
+    sigs: &[signatures::Signature],
+    text: &[u8],
+    v: &version::ClientVersion,
+) -> bool {
+    #[cfg(all(windows, target_arch = "x86_64"))]
+    {
+        use crate::hooks::hover_button;
+        let id = hover_button::ID;
+        if !crate::worker::translate_on() {
+            return false;
+        }
+        let Some(found) = structural().map(|s| &s.targets.hover_bar) else {
+            log.log(&format!("{id}: off (no structural locators on this build)"));
+            return false;
+        };
+        let bar = match found {
+            Ok(bar) => *bar,
+            Err(e) => {
+                log.log(&format!("{id}: off ({e})"));
+                return false;
+            }
+        };
+        let scan = crate::hooks::found::Scan {
+            sigs,
+            text,
+            text_rva: v.text_rva,
+            image_len: image_len(),
+            structural: structural(),
+            build: v.file_version.as_deref().unwrap_or(""),
+        };
+        // SAFETY: a null module name returns the host exe's base, mapped for the life of the
+        // process.
+        let base = unsafe { GetModuleHandleW(std::ptr::null()) } as usize;
+        let Some(button) = crate::worker::hover_button_prepare(&scan, base, log) else {
+            return false;
+        };
+        let hook_log: crate::hooks::guard::LogFn =
+            std::sync::Arc::new(|l: &str| Logger::from_env().log(l));
+        let installed = match crate::hook::global().lock() {
+            // SAFETY: the "more" builder is the match of the structural locator in this image.
+            Ok(mut set) => {
+                unsafe { hover_button::prepare(&mut set, base + bar.more, button, hook_log) }
+                    .and_then(|()| set.install_all())
+            }
+            Err(_) => {
+                log.log(&format!("{id}: off (hook set poisoned)"));
+                return false;
+            }
+        };
+        match installed {
+            Ok(()) => {
+                log.log(&format!(
+                    "{id}: patched (more builder {:#x}, bar {:#x})",
+                    bar.more, bar.bar
+                ));
+                true
+            }
+            Err(e) => {
+                log.log(&format!("{id}: not installed ({e})"));
+                false
+            }
+        }
+    }
+    #[cfg(not(all(windows, target_arch = "x86_64")))]
+    {
+        let _ = (log, sigs, text, v);
         false
     }
 }

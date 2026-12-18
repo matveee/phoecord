@@ -1629,6 +1629,110 @@ pub fn media_buttons_surface(
     }
 }
 
+/// Whether Translate is on in the config at start.
+pub fn translate_on() -> bool {
+    use phoecord_transport::config::{Config, Paths};
+    Config::load(&Paths::resolve().config).is_ok_and(|config| config.is_enabled("translate"))
+}
+
+/// Translate's button in the message hover bar (P.96; Discord 2.0.x, Windows x86-64): prepares
+/// the button for a detour on the bar's "more" button builder (`hooks::hover_button`), only when
+/// Translate is on at start, the bar's builders were located (Stable 2.0.101652 and later) and the
+/// element, text, style and click functions are found. A click delivers Translate's `translate`
+/// menu action for the message, as the row's button does. The caller installs the detour.
+///
+/// Returns the prepared button, or `None` with the reason in the log.
+#[cfg(all(windows, target_arch = "x86_64"))]
+pub fn hover_button_prepare(
+    scan: &crate::hooks::found::Scan<'_>,
+    base: usize,
+    log: &Logger,
+) -> Option<crate::hooks::hover_button::HoverButton<crate::hooks::ProcessMemory>> {
+    use crate::hooks::hover_button::{self, HoverButton, HoverClicks};
+    use phoecord_transport::config::{Config, Paths};
+    let id = hover_button::ID;
+    let config = Config::load(&Paths::resolve().config).unwrap_or_default();
+    if !config.is_enabled("translate") {
+        return None;
+    }
+    let found = (|| {
+        let builders = scan.element_builders().map_err(|e| e.to_string())?;
+        let text = scan.element_text().map_err(|e| e.to_string())?;
+        let styling = scan.element_styling().map_err(|e| e.to_string())?;
+        scan.element_layout().map_err(|e| e.to_string())?;
+        let clicks = scan.element_clicks().map_err(|e| e.to_string())?;
+        Ok::<_, String>((builders, text, styling, clicks))
+    })();
+    let (found, text, styling, clicks) = match found {
+        Ok(found) => found,
+        Err(e) => {
+            log.log(&format!("{id}: off ({e})"));
+            return None;
+        }
+    };
+    // SAFETY: each address is the unique match of that function's locator in this image, and the
+    // style's layout was located in it.
+    let builders = unsafe {
+        crate::hooks::element::Builders::at(
+            base + found.rva as usize,
+            base + found.target.push_child_rva as usize,
+            base + found.target.into_any_rva as usize,
+        )
+        .with_text(base + text.rva as usize)
+        .with_styling(crate::hooks::element::Styling::at(
+            base + styling.rva as usize,
+            base + styling.target.interactivity_rva as usize,
+            base + styling.target.default_style_rva as usize,
+            base + styling.target.alloc_rva as usize,
+        ))
+        .with_layout()
+        .with_clicks(crate::hooks::click::Clicks::at(
+            base + clicks.target.interactivity_rva as usize,
+            base + clicks.target.alloc_rva as usize,
+        ))
+    };
+    // The translate icon is the client's own; without its `Svg` builders the button is glyphs.
+    let builders = match located_icons(base) {
+        Ok(icons) => builders.with_icons(icons),
+        Err(e) => {
+            log.log(&format!("{id}: no icons, glyphs only ({e})"));
+            builders
+        }
+    };
+    let action: hover_button::Action = std::sync::Arc::new(|channel, message| {
+        // The plugin fetches the message and the translation: never on the UI thread.
+        std::thread::spawn(move || {
+            use crate::hooks::menu_sink::MenuSink as _;
+            let click = phoecord_transport::menu::MenuClick::Message {
+                channel_id: channel,
+                message_id: message,
+            };
+            LazyMenu.click("translate", "translate", click);
+        });
+    });
+    let clicks = HoverClicks::new(action);
+    if !clicks.route() {
+        log.log(&format!("{id}: off, clicks not routed"));
+        return None;
+    }
+    let lang = crate::ui::settings::language(&config);
+    let tip = phoecord_i18n::Localizer::new(&lang).t("phoenix-translate-button");
+    let out: crate::hooks::guard::LogFn =
+        std::sync::Arc::new(|line: &str| Logger::from_env().log(line));
+    // SAFETY: the builders are the client's own, and the button runs only from the detour of the
+    // hover bar's "more" builder, on the client's UI thread, inside a message row's render.
+    Some(unsafe {
+        HoverButton::new(
+            crate::hooks::ProcessMemory,
+            builders,
+            clicks,
+            Box::new(hover_button::TranslateChannels),
+            tip,
+            out,
+        )
+    })
+}
+
 /// HideNitroClutter's quest card (`hooks::hide_nitro_clutter`): registered only when the plugin
 /// and its `questCard` setting are on at start and the element functions are found; both quest
 /// card views then return an empty `div`. The rows above the DM list are hidden before `main`
