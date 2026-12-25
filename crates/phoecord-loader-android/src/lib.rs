@@ -20,8 +20,8 @@ mod imp {
     use std::time::{SystemTime, UNIX_EPOCH};
 
     /// Where the "I loaded" mark goes. Not the app's real private directory (reaching that
-    /// needs a JNI `Context`, which nothing here has yet): `adb shell run-as com.discord cat
-    /// files/...` can still read it, because this process owns it.
+    /// needs a JNI `Context`, which nothing here has yet). Only root can read it on a phone:
+    /// the same mark goes to the system log, see `log_alive`.
     const LOG_PATH: &str = "/data/data/com.discord/files/phoecord_loader.log";
 
     /// Runs when the dynamic linker loads this library, before `libapp.so`'s own code: an ELF
@@ -39,6 +39,9 @@ mod imp {
 
     fn mark_alive() {
         use std::io::Write as _;
+        // First, because it is the only mark a phone without root can show: the store's Discord
+        // is not debuggable, so `run-as` refuses to read the file below.
+        log_alive();
         let since_epoch = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map(|d| d.as_secs())
@@ -55,6 +58,17 @@ mod imp {
                 "{since_epoch} phoecord loader: alive, pid {}",
                 std::process::id()
             );
+        }
+    }
+
+    /// The same mark in the system log: `adb logcat -s PhoeCord`.
+    fn log_alive() {
+        /// `ANDROID_LOG_INFO` of `<android/log.h>`.
+        const INFO: c_int = 4;
+        if let Some(write) = real_log_write() {
+            // SAFETY: real_log_write only returns the system's own __android_log_write, and both
+            // arguments are NUL-terminated literals.
+            unsafe { write(INFO, c"PhoeCord".as_ptr(), c"loader: alive".as_ptr()) };
         }
     }
 
