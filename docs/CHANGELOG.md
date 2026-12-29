@@ -9,6 +9,11 @@ All notable changes to the project ([Keep a Changelog](https://keepachangelog.co
 - macOS: MessageClickActions can be tried with `PHOECORD_MAC_TRY=message_clicks`: a double click on a message replies to it or edits it, a click with Backspace held deletes it (#1657). Without the variable nothing changes on a Mac. Found in the files of Stable 2.0.102170 and Canary 2.0.102275, not tried live.
 - macOS: BetterSearch's filters in the search box's menu can be tried with `PHOECORD_MAC_TRY=search_menu` (#1657). Without the variable the menu stays as Discord made it; typed filters work either way. Found in the files of Stable 2.0.102170 and Canary 2.0.102275, not tried live.
 
+### Fixed
+
+- Updates: a PhoeCord put in by hand while an older download waited says its own version. "PhoeCord updated from 1.6.3 to 1.6.14" stood there with 1.6.21 running, and the link went to the notes of 1.6.14.
+- Android page: while the phone is being opened for an update, the page says so and that the phone may ask to allow USB debugging. "Copying Discord from the phone: 0 of 0 MB" stood there, although an update copies nothing from the phone.
+
 ## [1.6.22] - 2026-12-30
 
 ### Added
@@ -24,11 +29,6 @@ All notable changes to the project ([Keep a Changelog](https://keepachangelog.co
 ### Fixed
 
 - macOS: a theme with its own fonts (`@font-face`) and FontLoader no longer make PhoeCord write to a wrong address when Discord picks the font of a display name, which could close Discord. The function returns its result another way on Apple silicon than PhoeCord expected. Read in the files of Stable 2.0.102170 and Canary 2.0.102275 and checked on a stand-in, not tried live.
-
-### Fixed
-
-- Updates: a PhoeCord put in by hand while an older download waited says its own version. "PhoeCord updated from 1.6.3 to 1.6.14" stood there with 1.6.21 running, and the link went to the notes of 1.6.14.
-- Android page: while the phone is being opened for an update, the page says so and that the phone may ask to allow USB debugging. "Copying Discord from the phone: 0 of 0 MB" stood there, although an update copies nothing from the phone.
 
 ## [1.6.21] - 2026-12-29
 
