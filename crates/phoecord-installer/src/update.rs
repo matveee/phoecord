@@ -906,10 +906,12 @@ impl<'a> Updater<'a> {
             let _ = std::fs::remove_file(self.dir.join(&p.file));
             s.pending = None;
             s.error = None;
+            // A newer one put in by hand goes past the download that waited.
+            let to = self.current.to_string();
             s.applied = Some(Applied {
-                from: p.from.clone(),
-                to: p.version.clone(),
-                page: p.page,
+                from: p.from,
+                page: p.page.replace(&p.version, &to),
+                to,
                 shown: false,
                 toast_shown: false,
             });
@@ -2467,6 +2469,19 @@ mod tests {
         assert_eq!(u.settle().unwrap(), Some(a), "still unshown");
         u.mark_shown().unwrap();
         assert_eq!(u.settle().unwrap(), None);
+    }
+
+    #[test]
+    fn a_newer_one_put_in_by_hand_is_told_as_itself() {
+        let t = tempfile::tempdir().unwrap();
+        let f = github(b"setup", None);
+        let mut u = updater(t.path(), Kind::Nsis, &f);
+        u.check(1, false).unwrap(); // 0.6.0 waits
+        u.current = Version::new(0, 7, 1);
+        let a = u.settle().unwrap().unwrap();
+        assert_eq!((a.from.as_str(), a.to.as_str()), ("0.5.0", "0.7.1"));
+        assert_eq!(a.page, format!("{SITE}/releases/tag/v0.7.1"));
+        assert_eq!(u.state().pending, None);
     }
 
     #[test]

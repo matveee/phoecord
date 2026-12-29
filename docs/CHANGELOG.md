@@ -25,6 +25,11 @@ All notable changes to the project ([Keep a Changelog](https://keepachangelog.co
 
 - macOS: a theme with its own fonts (`@font-face`) and FontLoader no longer make PhoeCord write to a wrong address when Discord picks the font of a display name, which could close Discord. The function returns its result another way on Apple silicon than PhoeCord expected. Read in the files of Stable 2.0.102170 and Canary 2.0.102275 and checked on a stand-in, not tried live.
 
+### Fixed
+
+- Updates: a PhoeCord put in by hand while an older download waited says its own version. "PhoeCord updated from 1.6.3 to 1.6.14" stood there with 1.6.21 running, and the link went to the notes of 1.6.14.
+- Android page: while the phone is being opened for an update, the page says so and that the phone may ask to allow USB debugging. "Copying Discord from the phone: 0 of 0 MB" stood there, although an update copies nothing from the phone.
+
 ## [1.6.21] - 2026-12-29
 
 ### Added
