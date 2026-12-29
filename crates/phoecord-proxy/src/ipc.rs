@@ -1509,7 +1509,11 @@ impl phoecord_transport::fonts::FontSink for ProxyFontSink {
         let _op = self.op.lock().unwrap_or_else(PoisonError::into_inner);
         // Under the lock: `Engine::apply` raises the toggle before clearing, so an
         // apply racing a disable cannot put the font back.
-        if self.toggle.load(std::sync::atomic::Ordering::Acquire) % 2 == 0 {
+        if self
+            .toggle
+            .load(std::sync::atomic::Ordering::Acquire)
+            .is_multiple_of(2)
+        {
             return Err("font_loader is off".into());
         }
         let main = stage_font(&self.cache, update.main.as_ref())?;
