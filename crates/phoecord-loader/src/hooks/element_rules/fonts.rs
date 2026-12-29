@@ -264,7 +264,7 @@ impl FontSink for LoaderFontSink {
         let _op = SINK_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
         // Under the lock: `Engine::apply` publishes the toggle before clearing,
         // so an apply racing a disable cannot put the font back.
-        if self.toggle.load(Ordering::Acquire) % 2 == 0 {
+        if self.toggle.load(Ordering::Acquire).is_multiple_of(2) {
             return Err("font_loader is off".into());
         }
         let cache = FontCache::new(cache_root(&Paths::resolve().data));
