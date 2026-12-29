@@ -2480,7 +2480,7 @@ mod tests {
         u.current = Version::new(0, 7, 1);
         let a = u.settle().unwrap().unwrap();
         assert_eq!((a.from.as_str(), a.to.as_str()), ("0.5.0", "0.7.1"));
-        assert_eq!(a.page, format!("{SITE}/releases/tag/v0.7.1"));
+        assert_eq!(a.page, "https://example.test/releases/v0.7.1");
         assert_eq!(u.state().pending, None);
     }
 
