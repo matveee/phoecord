@@ -397,6 +397,7 @@ impl App {
         };
         let mb = |bytes: u64| (bytes / MB).to_string();
         let (key, done, vars) = match step {
+            Step::Opening => ("gui-android-opening", None, None),
             Step::Copying { done, total } => (
                 "gui-android-copying",
                 part(done, total),

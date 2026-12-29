@@ -101,6 +101,9 @@ pub struct Fit {
 /// What is being done.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Step {
+    /// The phone is being opened, before any work here begins. It may ask its user to allow this
+    /// computer, and waits for the answer.
+    Opening,
     /// The originals come from the phone; bytes.
     Copying { done: u64, total: u64 },
     /// The user's files are copied.
