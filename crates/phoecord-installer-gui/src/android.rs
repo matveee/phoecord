@@ -495,7 +495,7 @@ impl State {
             }
             "working" => Page::Working(half),
             "checking" => Page::Working(Step::Checking { done: 2, total: 4 }),
-            "opening" => Page::Working(Step::Opening),
+            "working-opening" => Page::Working(Step::Opening),
             "fitting" => Page::Working(Step::Fitting),
             "does-not-fit" => Page::Failed(
                 Problem::DoesNotFit {
